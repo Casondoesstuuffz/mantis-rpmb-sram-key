@@ -6,7 +6,7 @@
 # 0x208-byte response frame to spare global 0x40004b00, then FORCES the write
 # handler's get-wc to return an error - so the real eMMC RPMB write (0x40002fbe) is
 # NEVER reached, under any key outcome. We fire get-wc with ONE rpmb_write(ZEROS),
-# then mem_read the captured frame and save it for offline analysis (getwc_analyze.py).
+# then mem_read the captured frame and save it for offline analysis (verify-key.py).
 #
 # No gate, no flash. Reads only. Reboots at the end.
 import time, os, binascii
@@ -22,10 +22,10 @@ CAP_ADDR = 0x40004b00
 CAP_LEN  = 0x208
 KEY_ADDR = 0x40004a0c
 HOOK_VA  = 0x40002d84
-# Runs inside the Docker container as root, where ~ is /root (not mounted). The
-# kamakiri tree is bind-mounted at /k, cwd is /k/modules -> write there so it
-# persists on the host at .../kamakiri/modules/getwc-frame.bin (run-getwc.sh then
-# copies it out to ~/fire-kamakiri/native/getwc-frame.bin).
+# Writes the captured frame next to this script as getwc-frame.bin. If you run from
+# inside the amonet/kamakiri Docker container, this directory is the bind-mounted
+# kamakiri tree, so the file persists on the host; copy it out and check it with
+# verify-key.py.
 OUT_BIN  = os.path.join(os.path.dirname(os.path.abspath(__file__)), "getwc-frame.bin")
 
 def hx(b): return binascii.hexlify(b).decode()
@@ -108,7 +108,7 @@ def main(dev):
     except Exception as e:
         log("rpmb_read (post) failed: %r" % e)
 
-    log("=== DONE. Zero writes. Reboot. Analyze with: getwc_analyze.py %s ===" % OUT_BIN)
+    log("=== DONE. Zero writes. Reboot. Verify offline with: verify-key.py %s ===" % OUT_BIN)
     dev.reboot()
 
 if __name__ == "__main__":
