@@ -50,11 +50,19 @@ error beyond "it didn't take". That's the failure mode here.
 Capturing a **genuine `get-write-counter` response** (a read; zero writes) gives a real
 `(message, MAC)` pair. With that you can brute-force the key **entirely offline**:
 
-- Tried the expected CID-based derivations (and many byte-order / region variants — 1000+ combos)
-  against the captured MAC with HMAC-SHA256. **No match.**
+- Tried **233 CID-derivation variants** (per-word vs whole-16 byteswap, doubled `CID_ws||CID_ws`,
+  raw `CID||CID`, reversed, …) across **hundreds of HMAC-region offsets**, plus exotic public seeds
+  (the `device_type_id`, ascii-hex CID, the `AMZN` header), all against the captured MAC with
+  HMAC-SHA256. **No match.**
 
 Conclusion: the provisioned RPMB key is **not** derived from the public CID on this unit — it's a
 **factory/hardware secret**. A MAC can't be forged, so no amount of frame/counter tweaking helps.
+
+> **The trap:** the stock preloader's *code* really does compute a CID-derived key
+> (`doubled(per-word-byteswap(CID))`) and even uses it for its own in-firmware anti-rollback write —
+> so decompiling the preloader makes it look like you've found the key. You haven't: the eMMC's
+> *provisioned* key can be a different factory secret. **Trust a captured-MAC check, not the
+> derivation code.**
 
 ## The breakthrough — the real key is resident in SRAM
 
@@ -75,9 +83,15 @@ your build, dump a window of the `0x0010xxxx` region and look for a 32-byte valu
 1. Capture the `get-wc` response frame (read-only). Note its MAC at `frame[196:228]`.
 2. Read the candidate key from SRAM via the payload's `mem_read`.
 3. Compute `HMAC-SHA256(candidate_key, frame[228:512])` and compare to the device MAC.
-4. **Exact match = cryptographic proof** you hold the real key.
+4. **Exact match = cryptographic proof** you hold the real key. Run
+   **`scripts/verify-key.py <frame.bin> <key>`** for this — it's offline and touches no device.
 
 Tip: it's a **real 32-byte key**, not a doubled 16-byte CID transform — the two halves differ.
+
+**Why this is safe:** in the payload the RPMB write handler fires get-wc *first* and only reaches
+the actual eMMC write if get-wc returns 0 (`cbz`). A wrong key is rejected at get-wc, so **no write
+is ever attempted** — which is also why a failed attempt leaves RPMB block0 unchanged. The capture
+runs additionally force an error return, so they're zero-write by construction.
 
 ### `mem_read` gotcha
 
@@ -94,8 +108,9 @@ def read_mem(dev, addr, n):
 
 ## Finishing the unlock
 
-1. **Inject the real 32-byte key** into `pl.bin`'s HMAC key buffer (same init-stub mechanism as a
-   normal key patch, just a different embedded key).
+1. **Inject the real 32-byte key** into `pl.bin`'s HMAC key buffer (`0x40004a0c` on the k4y0z/xyz
+   amonet payload). The payload has no runtime mem-write, so you inject by **patching the payload
+   binary** (an init-time stub that `memcpy`s the embedded key), not by writing it live.
 2. **Dry-run the write (zero writes):** hook the RPMB write path *after* the HMAC wrapper fills the
    MAC but *before* the send, copy the built request frame to a spare SRAM global, and force an
    error return so nothing is sent. Confirm offline that `HMAC(realkey, frame[228:512]) ==
@@ -117,6 +132,7 @@ import its `common.py`, `load_payload`, etc.) and run over preloader-USB (`0e8d:
 | `scripts/patch-getwc.py` | Capture a genuine `get-write-counter` response frame (for offline HMAC) | No |
 | `scripts/patch-wcap.py` | Inject the key, dry-run the RPMB write, capture the frame, verify HMAC offline | No |
 | `scripts/patch-realwrite.py` | The real authenticated zero-write of RPMB block0 (read-back gated) | **Yes** |
+| `scripts/verify-key.py` | Offline (no device): HMAC-check a candidate key against a captured frame | No |
 
 > `patch-wcap.py` and `patch-realwrite.py` have a `REALKEY = bytes.fromhex("<32-byte-key>")`
 > placeholder. Put **your** SRAM-recovered key there after verifying it with the offline HMAC
@@ -138,7 +154,9 @@ specific to those builds; re-derive them if yours differ.
 - This only helps units where **kamakiri can still run**. It does **not** defeat the 6.2.8.0+
   **eFuse** downgrade block, and 4K units with serials **VM190 or higher** ship with BootROM
   DL-mode disabled. Check your serial/firmware first.
-- **Always do the offline HMAC verification before any authenticated write.**
+- **Always do the offline HMAC verification before any authenticated write** (`verify-key.py`).
+- Runs over the **preloader-USB interface** (`0e8d:2000`), so it still applies on **efused units**
+  where the BROM (`0e8d:0003`) won't enumerate — as long as kamakiri's preloader route runs.
 
 ## Using an AI coding agent
 
