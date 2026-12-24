@@ -1,0 +1,128 @@
+# mantis RPMB key recovery — finishing the amonet/kamakiri unlock when "RPMB downgrade fails"
+
+Recovering the **real eMMC RPMB key from preloader SRAM** to complete the amonet/kamakiri
+bootloader unlock on a Fire TV Stick 4K 1st-gen (**mantis**, MT8695) whose RPMB anti-rollback
+downgrade silently fails — the "rpmb downgrade fails for unknown reason" wall.
+
+> Educational / defensive reverse-engineering of a device I own. The scripts are kamakiri
+> payload-build modules (they import amonet/kamakiri's `common.py` etc.) — see Credits.
+> **The embedded RPMB key is per-device; the copies here are placeholders. Recover your own.**
+
+## TL;DR
+
+On some mantis units the standard unlock runs fine right up to the **RPMB anti-rollback
+downgrade**, then the authenticated RPMB write is silently rejected and the unlock stalls. The
+cause on at least one unit: the eMMC's RPMB authentication key is **not** the value the tooling
+expects to derive — it's a **factory-programmed key**. But the **stock preloader leaves that real
+key resident in SRAM**, and the kamakiri payload doesn't overwrite that region. So you can **read
+the real key straight out of SRAM over USB**, prove it's correct **offline** (zero writes), inject
+it into `pl.bin`, and the authenticated RPMB downgrade then succeeds on the first try. Entirely
+USB-only — no Bluetooth remote, no teardown.
+
+## Background
+
+mantis unlock downgrades `tz`/`lk` to vulnerable versions, but the SoC won't boot older images
+unless the RPMB **anti-rollback** counter/header is cleared first. Clearing it is an
+**authenticated** eMMC RPMB write: every RPMB frame carries an HMAC-SHA256 over `frame[228:512]`
+keyed with the eMMC's provisioned RPMB key. Get the key wrong and the eMMC rejects the write — no
+error beyond "it didn't take". That's the failure mode here.
+
+## Symptom
+
+- kamakiri handshake, payload load, GPT/boot0/rpmb reads: all fine.
+- RPMB block0 still reads the stock `AMZN ...` header after the "downgrade"; re-reads never show
+  zeros. No crash, no obvious error. Retries don't help.
+
+## Diagnosis — the key isn't derivable
+
+Capturing a **genuine `get-write-counter` response** (a read; zero writes) gives a real
+`(message, MAC)` pair. With that you can brute-force the key **entirely offline**:
+
+- Tried the expected CID-based derivations (and many byte-order / region variants — 1000+ combos)
+  against the captured MAC with HMAC-SHA256. **No match.**
+
+Conclusion: the provisioned RPMB key is **not** derived from the public CID on this unit — it's a
+**factory/hardware secret**. A MAC can't be forged, so no amount of frame/counter tweaking helps.
+
+## The breakthrough — the real key is resident in SRAM
+
+The **stock preloader** loads the real RPMB key into an SRAM buffer during boot. The kamakiri
+payload loads at `0x40001000` and **does not clobber the low `0x0010xxxx` SRAM region** the stock
+preloader used. So the real key is still sitting there when your payload runs — you just read it.
+
+On the unit documented here (Fire OS 6.2.8.1):
+
+- Preloader RPMB key buffer: **`0x0010a840`** (first 32 bytes = the key).
+- `mmc_card_struct` (CID at `+0x24`): around **`0x00102cd0`**.
+
+**These addresses are firmware/unit-specific — a starting point, not gospel.** If they differ on
+your build, dump a window of the `0x0010xxxx` region and look for a 32-byte value that verifies.
+
+### Prove it offline before writing anything
+
+1. Capture the `get-wc` response frame (read-only). Note its MAC at `frame[196:228]`.
+2. Read the candidate key from SRAM via the payload's `mem_read`.
+3. Compute `HMAC-SHA256(candidate_key, frame[228:512])` and compare to the device MAC.
+4. **Exact match = cryptographic proof** you hold the real key.
+
+Tip: it's a **real 32-byte key**, not a doubled 16-byte CID transform — the two halves differ.
+
+### `mem_read` gotcha
+
+The payload's `mem_read` is **word-based**: it needs a **4-byte-aligned address** and a **size
+that's a multiple of 4**, or it returns short ("read fail"). Read an aligned window and slice:
+
+```python
+def read_mem(dev, addr, n):
+    base = addr & ~3
+    end  = (addr + n + 3) & ~3
+    raw  = dev.mem_read(base, end - base)
+    return raw[addr - base : addr - base + n]
+```
+
+## Finishing the unlock
+
+1. **Inject the real 32-byte key** into `pl.bin`'s HMAC key buffer (same init-stub mechanism as a
+   normal key patch, just a different embedded key).
+2. **Dry-run the write (zero writes):** hook the RPMB write path *after* the HMAC wrapper fills the
+   MAC but *before* the send, copy the built request frame to a spare SRAM global, and force an
+   error return so nothing is sent. Confirm offline that `HMAC(realkey, frame[228:512]) ==
+   frame[196:228]` and the data block is zeros — proof the write will be accepted **without
+   touching the eMMC**.
+3. **Real write (point of no return):** run the real-key `pl.bin`, authenticated zero-write of RPMB
+   block0, read-back-gated. On a correct key it zeroes on the first attempt.
+4. From there it's the **standard amonet flow**: flash downgraded `tz`/`lk`/`lk-payload`/
+   `microloader`, force fastboot, flash TWRP, boot it, flash Magisk. USB-only throughout.
+
+## Scripts
+
+These are kamakiri payload-build / exploit modules — drop them into your kamakiri tree (they
+import its `common.py`, `load_payload`, etc.) and run over preloader-USB (`0e8d:2000`).
+
+| Script | What it does | Writes? |
+|---|---|---|
+| `scripts/diag-sram.py` | Read the resident preloader SRAM — eMMC CID and the RPMB key buffer | No |
+| `scripts/patch-getwc.py` | Capture a genuine `get-write-counter` response frame (for offline HMAC) | No |
+| `scripts/patch-wcap.py` | Inject the key, dry-run the RPMB write, capture the frame, verify HMAC offline | No |
+| `scripts/patch-realwrite.py` | The real authenticated zero-write of RPMB block0 (read-back gated) | **Yes** |
+
+> `patch-wcap.py` and `patch-realwrite.py` have a `REALKEY = bytes.fromhex("<32-byte-key>")`
+> placeholder. Put **your** SRAM-recovered key there after verifying it with the offline HMAC
+> check. Never commit a real key.
+
+## Caveats / safety
+
+- **SRAM addresses and the key are per-unit / per-firmware.** Don't hardcode someone else's values.
+- Zeroing RPMB block0 is **reversible with the key** (rewrite the original `AMZN` header), but the
+  write counter increments.
+- This only helps units where **kamakiri can still run**. It does **not** defeat the 6.2.8.0+
+  **eFuse** downgrade block, and 4K units with serials **VM190 or higher** ship with BootROM
+  DL-mode disabled. Check your serial/firmware first.
+- **Always do the offline HMAC verification before any authenticated write.**
+
+## Credits
+
+Built on **amonet / kamakiri** (xyz\`, chaosmaster) and the broader mantis unlock community,
+including **R0rt1z2's amonet-koboreru** and the XDA mantis unlock thread. This repo only adds the
+**SRAM key-recovery step** for the "RPMB downgrade fails" case. Licensed to match upstream
+amonet/kamakiri (GPLv3) — see upstream for the base tooling.

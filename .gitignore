@@ -1,0 +1,9 @@
+# Never commit device-specific captures or secrets
+*.bin
+*.PASS
+*.log
+*.jks
+getwc-frame.bin
+wframe.bin
+plkey.bin
+cardstruct.bin
