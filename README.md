@@ -14,6 +14,18 @@ downgrade silently fails — the "rpmb downgrade fails for unknown reason" wall.
 > payload-build modules (they import amonet/kamakiri's `common.py` etc.) — see Credits.
 > **The embedded RPMB key is per-device; the copies here are placeholders. Recover your own.**
 
+> 🔒 **Only do this on a mantis you personally own.** This recovers a device-specific factory secret
+> and defeats an anti-rollback protection. That's fine as research on your own hardware — but on a
+> device you don't own it's a different matter:
+> - It can be **illegal** (unauthorized access to / modification of a computer system) and it breaks
+>   the device's terms of service.
+> - It **permanently alters** the device, **voids any warranty**, and can **brick it** — i.e. destroy
+>   someone else's property.
+> - On a borrowed, rented, employer-owned, resold, or found device you may have **no right** to do
+>   it. Get the owner's explicit permission first, or don't do it.
+> - Never use it to bypass someone else's lock, enable theft or resale fraud, or tamper with a device
+>   you plan to hand on. This is for **defensive/educational** use on your own stick only.
+
 > ⚠️ **Read this before trying it on your own unit.**
 > - **Tested on exactly one mantis** (Fire OS 6.2.8.1). I have no data on how it behaves on any
 >   other unit or firmware — addresses and key handling may differ.
