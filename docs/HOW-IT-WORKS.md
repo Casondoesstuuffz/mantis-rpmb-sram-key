@@ -48,7 +48,8 @@ succeed.
 mantis's unlock downgrades `tz`/`lk` to exploitable versions. The SoC refuses to boot downgraded
 images until the **anti-rollback** record in the eMMC's **RPMB** area is cleared. RPMB
 (*Replay-Protected Memory Block*) is a small region of the flash chip whose writes are
-**authenticated**: every 512-byte RPMB frame carries an **HMAC-SHA256** computed over part of the
+**authenticated**: every 512-byte RPMB frame carries an
+**[HMAC-SHA256](https://en.wikipedia.org/wiki/HMAC)** computed over part of the
 frame, keyed with a secret the eMMC was provisioned with at the factory.
 
 ```mermaid
@@ -143,7 +144,7 @@ How thoroughly was derivation ruled out? Entirely offline, against one captured 
 ## 4. The memory picture — where the real key hides
 
 The breakthrough is a layout accident. The stock preloader loads the real RPMB key into low SRAM
-during boot. The kamakiri payload loads **high** (`0x40001000`) and never touches the low
+during boot. The [kamakiri](https://github.com/xyzz/amonet) payload loads **high** (`0x40001000`) and never touches the low
 `0x0010xxxx` region — so the key is still sitting there, intact, when your payload runs:
 
 ```text
@@ -304,8 +305,8 @@ It's read-back-gated, and on a correct key it zeroes on the first attempt. The a
 gone.
 
 From there it's the **standard amonet flow and not part of this repo**: flash the downgraded
-`tz`/`lk`/`lk-payload`/`microloader`, force fastboot, flash TWRP, boot it, flash Magisk — all with
-the upstream tooling, all over USB.
+`tz`/`lk`/`lk-payload`/`microloader`, force fastboot, flash [TWRP](https://twrp.me/), boot it, flash
+[Magisk](https://github.com/topjohnwu/Magisk) — all with the upstream tooling, all over USB.
 
 ---
 

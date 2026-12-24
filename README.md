@@ -55,7 +55,8 @@ New to this kind of thing? Here's the whole idea without the jargon (unfamiliar 
   memory, so the password is still sitting there, untouched. **So you just read it back over the USB
   cable.**
 - **Proving it's right — safely:** before changing anything, you capture one ordinary "status" reply
-  from the chip (a read — no writes) and check the password against it with standard math (**HMAC**).
+  from the chip (a read — no writes) and check the password against it with standard math
+  (**[HMAC](https://en.wikipedia.org/wiki/HMAC)**).
   If the math matches, the password is definitely correct — and you wrote nothing to the device to
   find that out.
 - **Then** you hand that password to the standard tool, and the unlock goes through on the first try.
@@ -127,19 +128,24 @@ remote** — the whole thing runs over USB from a host, so you never pair or tap
 - A USB data cable; the stick enumerates as preloader-USB `0e8d:2000`.
 
 **Downloads**
-- **amonet / kamakiri for mantis** — the base unlock tooling and its `pl.bin` (from the XDA mantis
-  unlock thread / upstream). This repo's scripts drop into that tree.
-- A disassembler/decompiler to re-derive offsets for your `pl.bin`: **Ghidra** (free) or REA.
-- (For the steps after RPMB, out of scope here: mantis **TWRP** and **Magisk**.)
+- **[amonet / kamakiri](https://github.com/xyzz/amonet) for mantis** — the base unlock tooling and
+  its `pl.bin` (from the XDA mantis unlock thread / upstream; see also
+  [chaosmaster's fork](https://github.com/chaosmaster/amonet) and
+  [R0rt1z2's work](https://github.com/R0rt1z2)). This repo's scripts drop into that tree.
+- A disassembler/decompiler to re-derive offsets for your `pl.bin`:
+  **[Ghidra](https://ghidra-sre.org/)** (free, recommended) or REA.
+- (For the steps after RPMB, out of scope here: mantis **[TWRP](https://twrp.me/)** and
+  **[Magisk](https://github.com/topjohnwu/Magisk)**.)
 
 **Install**
 - Linux (Debian/Ubuntu): `sudo apt install python3 python3-pip git`  — plus `sudo apt install
   docker.io` if you run kamakiri via its Docker container.
 - macOS: `brew install python git`
-- Windows: `winget install Python.Python.3 Git.Git`  (then do the device step in WSL2 / a Linux VM)
-- Python dep for the **payload builders** (`scripts/builders/`): `pip install capstone`
-  (`pip3` on macOS), or `pip install -r requirements.txt`. `verify-key.py` needs only the Python 3
-  standard library.
+- Windows: `winget install Python.Python.3 Git.Git`  (then do the device step in
+  [WSL2](https://learn.microsoft.com/windows/wsl/install) / a Linux VM)
+- Python dep (the [capstone](https://www.capstone-engine.org/) disassembler) for the **payload
+  builders** (`scripts/builders/`): `pip install capstone` (`pip3` on macOS), or
+  `pip install -r requirements.txt`. `verify-key.py` needs only the Python 3 standard library.
 - Linux udev rules so the device is reachable without root: one for MediaTek preloader
   `idVendor=0e8d` (the exploit), and `idVendor=1949` for Fire ADB after unlock.
 
@@ -308,7 +314,8 @@ Redacted **builder scripts** are in **`scripts/builders/`** (`pl_build_realkey.p
 
 ## Using an AI coding agent
 
-Honestly, an AI agent like **Claude Code** or **Codex** will be your best friend for this project.
+Honestly, an AI agent like **[Claude Code](https://claude.com/claude-code)** or
+**[Codex](https://github.com/openai/codex)** will be your best friend for this project.
 It's great for the fiddly parts — finding your unit's SRAM addresses (likely via a decompiler like
 Ghidra or REA), wiring up the `get-wc`
 capture, computing the offline HMAC verification, iterating on payload hooks. Let it do the
@@ -350,12 +357,20 @@ Starter prompt (edit to fit your setup):
 - **amonet / kamakiri** — the existing MediaTek unlock toolkit this builds on.
 - **TWRP / Magisk** — custom recovery / root manager, used in the later (out-of-scope) steps.
 - **efuse** — a one-time hardware fuse; once blown it permanently blocks some downgrade paths.
+- **fastboot** — a low-level mode (and host tool) for flashing partitions over USB; used in the
+  later, out-of-scope steps after RPMB is cleared.
+- **udev** — the Linux subsystem that manages device nodes; a `udev` *rule* grants your user access
+  to the USB device so you don't have to run everything as root.
+- **GPT** — *GUID Partition Table*, the map of where each partition (boot, system, recovery, …)
+  lives on the eMMC.
 
 ## Credits
 
-Built on **amonet / kamakiri** (xyz\`, chaosmaster) and the broader mantis unlock community,
-including **R0rt1z2's amonet-koboreru** and the XDA mantis unlock thread. This repo only adds the
-**SRAM key-recovery step** for the "RPMB downgrade fails" case. Licensed **GPL-3.0** to match upstream
+Built on **[amonet / kamakiri](https://github.com/xyzz/amonet)** (xyz\`,
+[chaosmaster](https://github.com/chaosmaster/amonet)) and the broader mantis unlock community,
+including **[R0rt1z2's](https://github.com/R0rt1z2) amonet-koboreru** and the XDA mantis unlock
+thread. This repo only adds the **SRAM key-recovery step** for the "RPMB downgrade fails" case.
+Licensed **[GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.en.html)** to match upstream
 amonet/kamakiri (see [`LICENSE`](LICENSE)); see upstream for the base tooling.
 
 The reverse-engineering, the scripts and this write-up were produced by **Anthropic Claude Opus,
