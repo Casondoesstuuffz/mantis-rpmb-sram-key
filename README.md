@@ -34,6 +34,35 @@ USB-only — no Bluetooth remote, no teardown.
 **This method is perfect if you're stuck on the OOBE "pair a remote" screen and/or no longer have a
 remote** — the whole thing runs over USB from a host, so you never pair or tap anything on the device.
 
+## What you will need
+
+**Hardware**
+- A Fire TV Stick 4K 1st-gen (**mantis**, MT8695) on which kamakiri's preloader-USB route still
+  runs (efused units are fine — see caveats; 6.2.8.0+ eFuse / `VM190+` serials are not).
+- A **host computer**. The on-device exploit (kamakiri) expects **Linux** — a native Linux box, a
+  Linux VM, or WSL2 with USB passthrough. The offline tools here (`verify-key.py`, the builders)
+  run on any OS.
+- A USB data cable; the stick enumerates as preloader-USB `0e8d:2000`.
+
+**Downloads**
+- **amonet / kamakiri for mantis** — the base unlock tooling and its `pl.bin` (from the XDA mantis
+  unlock thread / upstream). This repo's scripts drop into that tree.
+- A disassembler/decompiler to re-derive offsets for your `pl.bin`: **Ghidra** (free) or REA.
+- (For the steps after RPMB, out of scope here: mantis **TWRP** and **Magisk**.)
+
+**Install**
+- Linux (Debian/Ubuntu): `sudo apt install python3 python3-pip git`  — plus `sudo apt install
+  docker.io` if you run kamakiri via its Docker container.
+- macOS: `brew install python git`
+- Windows: `winget install Python.Python.3 Git.Git`  (then do the device step in WSL2 / a Linux VM)
+- Python dep for the **payload builders** (`scripts/builders/`): `pip install capstone`
+  (`pip3` on macOS). `verify-key.py` needs only the Python 3 standard library.
+- Linux udev rules so the device is reachable without root: one for MediaTek preloader
+  `idVendor=0e8d` (the exploit), and `idVendor=1949` for Fire ADB after unlock.
+
+The on-device `diag-sram.py` / `patch-*.py` run **inside** the kamakiri tree (they import its
+`common`, `load_payload`, `functions`); `verify-key.py` and the builders run standalone.
+
 ## Background
 
 mantis unlock downgrades `tz`/`lk` to vulnerable versions, but the SoC won't boot older images
@@ -168,6 +197,11 @@ amonet `pl.bin` (Thumb-2, load base `0x40001000`):
 
 Re-derive every offset for your own `pl.bin` with a disassembler (capstone) / decompiler (Ghidra,
 REA) — they will differ if your payload build differs.
+
+Redacted **builder scripts** are in **`scripts/builders/`** (`pl_build_realkey.py`,
+`pl_build_wcap.py`, `pl_build_getwc.py`; `pip install capstone`). Set your verified key in
+`pl_build_realkey.py` first, then build in order: `pl.realkey.bin` → `pl.realkey.wcap.bin` /
+`pl.getwc.bin` (the latter two take the real-key payload as their base).
 
 ## Caveats / safety
 
