@@ -4,6 +4,9 @@ A closer look at the mechanism behind [the README](../README.md): the RPMB trust
 key wasn't derivable, where the real key hides in memory, and exactly how each script captures,
 proves, injects and uses it.
 
+> 🎬 **Prefer to watch?** A ~4-minute narrated explainer video of all of this is in this folder:
+> [`mantis-rpmb-explainer.mp4`](mantis-rpmb-explainer.mp4).
+
 > **Conventions in this document**
 > - **Real code** blocks are lifted from the scripts in this repo (keys redacted to placeholders).
 > - Blocks labelled **PSEUDOCODE (illustrative — not runnable)** describe what the on-device machine

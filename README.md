@@ -98,6 +98,10 @@ trust model, the frame layout, the memory map, and the capture/verify/inject/wri
 rendered diagrams, real code excerpts, and clearly-marked pseudocode — plus an appendix on **how you
 dump the stick's memory and partitions over USB**.
 
+**Prefer to watch?** A ~4-minute narrated **[technical explainer video](docs/mantis-rpmb-explainer.mp4)**
+walks through the whole mechanism (not a how-to) — the trust model, the trap, the memory map, and the
+capture → verify → inject → write flow.
+
 ## TL;DR
 
 On some mantis units the standard unlock runs fine right up to the **RPMB anti-rollback
