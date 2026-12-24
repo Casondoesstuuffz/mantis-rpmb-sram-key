@@ -132,6 +132,28 @@ import its `common.py`, `load_payload`, etc.) and run over preloader-USB (`0e8d:
   DL-mode disabled. Check your serial/firmware first.
 - **Always do the offline HMAC verification before any authenticated write.**
 
+## Using an AI coding agent
+
+Honestly, an AI agent like **Claude Code** or **Codex** will be your best friend for this project.
+It's great for the fiddly parts — finding your unit's SRAM addresses, wiring up the `get-wc`
+capture, computing the offline HMAC verification, iterating on payload hooks. Let it do the
+grunt-work, but **you stay in the loop**: never let it issue an authenticated or otherwise
+irreversible write until the offline HMAC check has passed, and read each step before it runs.
+
+Starter prompt (edit to fit your setup):
+
+> I'm unlocking my Amazon Fire TV Stick 4K 1st-gen (mantis, MT8695) with amonet/kamakiri over
+> preloader-USB. It reaches the RPMB anti-rollback downgrade and the authenticated write silently
+> fails. Per https://github.com/Casondoesstuuffz/mantis-rpmb-sram-key the real RPMB key may be
+> resident in preloader SRAM. Help me, one careful step at a time: (1) run the read-only
+> `diag-sram.py` to see whether my unit's RPMB key is resident in SRAM and whether it's
+> CID-derived or a real factory key; (2) if it's present, capture a genuine `get-wc` response
+> frame with ZERO writes and verify the candidate key offline with HMAC-SHA256 over
+> `frame[228:512]` against the captured MAC; (3) ONLY if that verification passes, do a dry-run
+> capture of the write frame first, then walk me through the real authenticated RPMB zero-write.
+> My firmware version is `<FILL IN>` and my kamakiri tree is at `<FILL IN>`. Do not run any write
+> until the offline HMAC check passes, and explain each command before you run it.
+
 ## Credits
 
 Built on **amonet / kamakiri** (xyz\`, chaosmaster) and the broader mantis unlock community,
