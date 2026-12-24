@@ -147,6 +147,28 @@ import its `common.py`, `load_payload`, etc.) and run over preloader-USB (`0e8d:
 virtual addresses and opcode magics in the scripts (`0x4000xxxx`, `00f00cba`, `00f0f1b8`) are
 specific to those builds; re-derive them if yours differ.
 
+## Setup & building the payloads
+
+These are **kamakiri modules**: they `import common`, `load_payload`, `functions`, etc., so run
+them from inside a kamakiri checkout (the usual amonet/kamakiri Docker or venv) over preloader-USB
+(`0e8d:2000`). `verify-key.py` is the exception — pure stdlib, runs offline anywhere.
+
+The `pl.*.bin` payloads the scripts `load` are **patched kamakiri `pl.bin` variants you build
+yourself** (not bundled — they'd embed a key and are tied to one `pl.bin` build). On the k4y0z/xyz
+amonet `pl.bin` (Thumb-2, load base `0x40001000`):
+
+- **`pl.realkey.bin`** — your verified 32-byte key written to the key buffer `0x40004a0c` by a stub
+  placed in the dead SEJ region (`~0x4000316c`) that `memcpy`s the embedded key, then falls through
+  to normal init.
+- **`pl.realkey.wcap.bin`** — the above **plus** a 4-byte `b.w` hook over the post-HMAC site
+  (`0x40002fba`) into free space (`0x400031a0`) that copies the built write frame to `0x40004b00`
+  and forces an error return → the capture run performs **no write**.
+- **`pl.getwc.bin`** — a hook over the get-wc return site (`0x40002d84`) that captures the get-wc
+  response frame and forces a nonzero return so the write is never reached.
+
+Re-derive every offset for your own `pl.bin` with a disassembler (capstone) / decompiler (Ghidra,
+REA) — they will differ if your payload build differs.
+
 ## Caveats / safety
 
 - **SRAM addresses and the key are per-unit / per-firmware.** Don't hardcode someone else's values
@@ -188,5 +210,5 @@ Starter prompt (edit to fit your setup):
 
 Built on **amonet / kamakiri** (xyz\`, chaosmaster) and the broader mantis unlock community,
 including **R0rt1z2's amonet-koboreru** and the XDA mantis unlock thread. This repo only adds the
-**SRAM key-recovery step** for the "RPMB downgrade fails" case. Licensed to match upstream
-amonet/kamakiri (GPLv3) — see upstream for the base tooling.
+**SRAM key-recovery step** for the "RPMB downgrade fails" case. Licensed **GPL-3.0** to match upstream
+amonet/kamakiri (see [`LICENSE`](LICENSE)); see upstream for the base tooling.
