@@ -95,7 +95,8 @@ wall; everything else is the normal amonet/kamakiri flow with the upstream tooli
 
 **Want the mechanism in depth?** See **[`docs/HOW-IT-WORKS.md`](docs/HOW-IT-WORKS.md)** — the RPMB
 trust model, the frame layout, the memory map, and the capture/verify/inject/write flow, with
-rendered diagrams, real code excerpts, and clearly-marked pseudocode.
+rendered diagrams, real code excerpts, and clearly-marked pseudocode — plus an appendix on **how you
+dump the stick's memory and partitions over USB**.
 
 ## TL;DR
 

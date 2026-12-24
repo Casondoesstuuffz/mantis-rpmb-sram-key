@@ -306,6 +306,79 @@ the upstream tooling, all over USB.
 
 ---
 
+## Appendix — how you dump the stick over USB
+
+Everything above assumes you can *read* the stick's memory and eMMC from a host. Here's how that
+channel actually works — it's all **reads**, over one USB cable, no case opened.
+
+**1. The stick talks to the host as a preloader.**
+mantis boots its MediaTek **preloader**, which exposes a USB device — vendor/product **`0e8d:2000`**.
+On an efused unit the BootROM download port (`0e8d:0003`) is gone, but the preloader port still
+enumerates on its own when the stick powers up with the cable attached — no button combo. On Linux,
+a `udev` rule for `idVendor=0e8d` lets you open it without root.
+
+**2. kamakiri loads a payload into SRAM, which becomes your command channel.**
+The kamakiri handshake exploits the preloader and loads `pl.bin` to `0x40001000`. Once it's running,
+the payload answers a small command set over USB. **Real code** (from
+[`scripts/diag-sram.py`](../scripts/diag-sram.py)):
+
+```python
+from common import Device
+from load_payload import load_payload, load_pl_payload
+
+dev = Device(); dev.find_device()        # waits for the preloader (0e8d:2000)
+if dev.preloader: load_pl_payload(dev)   # kamakiri handshake -> payload resident in SRAM
+else:             load_payload(dev)
+```
+
+**3. The payload's read primitives — this is "the dump".**
+
+| Call | What it reads over USB |
+|---|---|
+| `dev.mem_read(addr, n)` | **arbitrary memory** — SRAM, TCM, the payload's own buffers. Word-based: 4-byte-aligned `addr`, `n` a multiple of 4. This is how the key is recovered. |
+| `dev.rpmb_read()` | RPMB block0 (to confirm the anti-rollback header, and that it's unchanged). |
+| `parse_gpt(dev)` | the GPT partition table — offsets/sizes of every partition. |
+| `switch_user(dev)` / `switch_boot0(dev)` | select which eMMC hardware partition (main user area vs boot0) subsequent reads target. |
+| `dev.idme_read(b"...")` | Amazon `idme` fields, e.g. `device_type_id` (used to confirm you're on a mantis). |
+
+Dumping SRAM for the key is just a `mem_read`. **Real code** — the read-only probe loop
+([`diag-sram.py`](../scripts/diag-sram.py)) and the SRAM capture ([`patch-getwc.py`](../scripts/patch-getwc.py)):
+
+```python
+def rd(dev, addr, size, label):
+    data = dev.mem_read(addr, size)                  # <-- the USB read
+    log("%-24s @0x%08x [%d] = %s" % (label, addr, size, data.hex()))
+    return data
+
+rd(dev, 0x00102cd0, 0x40, "mmc_card_struct")         # CID lives at +0x24
+rd(dev, 0x0010a840, 0x20, "preloader RPMB key")      # the 32 bytes you're after
+```
+
+```python
+# dump SRAM regions straight to files on the host, for offline analysis
+for addr, size, fn in [(0x0010a840, 0x60, "plkey.bin"),      # key buffer (+slack)
+                       (0x00102cd0, 0x60, "cardstruct.bin")]: # CID / CSD
+    open(fn, "wb").write(dev.mem_read(addr, size))
+
+rpmb_pre = dev.rpmb_read()                           # RPMB block0 — a read
+```
+
+**4. To dump a whole partition** instead of a memory window, read the GPT, pick the entry, select
+the hardware partition, and pull its range with the eMMC read helpers from the kamakiri tree:
+
+```text
+PSEUDOCODE (illustrative — not runnable):
+  switch_user(dev)                 # target the main user area
+  gpt = parse_gpt(dev)             # {name: (start_lba, size), ...}
+  start, size = gpt["boot"]        # pick a partition
+  blob = emmc_read(dev, start, size)   # read its blocks over USB
+  open("boot.img","wb").write(blob)
+```
+
+**Everything in this appendix is read-only.** `mem_read`, `rpmb_read`, `parse_gpt` and `idme_read`
+only *fetch* data; the scripts reboot the stick at the end and never issue a write. The single
+authenticated write in this whole method is §8 — and only after the offline proofs pass.
+
 ## Map of the scripts to these steps
 
 | Step above | Script | Writes to eMMC? |
