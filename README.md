@@ -4,6 +4,12 @@ Recovering the **real eMMC RPMB key from preloader SRAM** to complete the amonet
 bootloader unlock on a Fire TV Stick 4K 1st-gen (**mantis**, MT8695) whose RPMB anti-rollback
 downgrade silently fails — the "rpmb downgrade fails for unknown reason" wall.
 
+> **How this was made:** the reverse-engineering behind this finding — and this write-up and the
+> scripts — were done by **Claude Opus (Anthropic), running in Claude Code**, on my own device and
+> under my direction. The hardware and the decisions are mine; the hands-on analysis and the words
+> here are the model's. Stated up front for transparency (and note some communities restrict
+> AI-*written* posts — e.g. XDA's Rule 15 — so this text isn't meant to be pasted there verbatim).
+
 > Educational / defensive reverse-engineering of a device I own. The scripts are kamakiri
 > payload-build modules (they import amonet/kamakiri's `common.py` etc.) — see Credits.
 > **The embedded RPMB key is per-device; the copies here are placeholders. Recover your own.**
@@ -328,3 +334,6 @@ Built on **amonet / kamakiri** (xyz\`, chaosmaster) and the broader mantis unloc
 including **R0rt1z2's amonet-koboreru** and the XDA mantis unlock thread. This repo only adds the
 **SRAM key-recovery step** for the "RPMB downgrade fails" case. Licensed **GPL-3.0** to match upstream
 amonet/kamakiri (see [`LICENSE`](LICENSE)); see upstream for the base tooling.
+
+The reverse-engineering, the scripts and this write-up were produced by **Claude Opus (Anthropic),
+running in Claude Code**, directed by the repo owner and run on hardware the owner controls.
