@@ -1,0 +1,9 @@
+# Python dependencies for this repo.
+#
+# Only the payload BUILDERS (scripts/builders/*.py) need a third-party package:
+capstone>=5.0        # Thumb-2 (dis)assembly used by the pl_build_*.py builders
+#
+# Nothing else here needs pip:
+#   - verify-key.py        uses only the Python 3 standard library (hmac, hashlib).
+#   - diag-sram.py / patch-*.py  import the amonet/kamakiri tree's own modules
+#     (common, logger, load_payload, functions) — install those from kamakiri, not pip.

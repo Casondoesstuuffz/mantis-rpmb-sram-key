@@ -138,7 +138,8 @@ remote** — the whole thing runs over USB from a host, so you never pair or tap
 - macOS: `brew install python git`
 - Windows: `winget install Python.Python.3 Git.Git`  (then do the device step in WSL2 / a Linux VM)
 - Python dep for the **payload builders** (`scripts/builders/`): `pip install capstone`
-  (`pip3` on macOS). `verify-key.py` needs only the Python 3 standard library.
+  (`pip3` on macOS), or `pip install -r requirements.txt`. `verify-key.py` needs only the Python 3
+  standard library.
 - Linux udev rules so the device is reachable without root: one for MediaTek preloader
   `idVendor=0e8d` (the exploit), and `idVendor=1949` for Fire ADB after unlock.
 
