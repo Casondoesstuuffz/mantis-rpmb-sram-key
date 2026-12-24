@@ -31,6 +31,9 @@ the real key straight out of SRAM over USB**, prove it's correct **offline** (ze
 it into `pl.bin`, and the authenticated RPMB downgrade then succeeds on the first try. Entirely
 USB-only — no Bluetooth remote, no teardown.
 
+**This method is perfect if you're stuck on the OOBE "pair a remote" screen and/or no longer have a
+remote** — the whole thing runs over USB from a host, so you never pair or tap anything on the device.
+
 ## Background
 
 mantis unlock downgrades `tz`/`lk` to vulnerable versions, but the SoC won't boot older images
