@@ -20,6 +20,29 @@ downgrade silently fails — the "rpmb downgrade fails for unknown reason" wall.
 >   CID-derived one). If nothing verifiable is resident, stop — this path won't help you, and you
 >   risk nothing by checking.
 
+## What's in this repo (and what isn't)
+
+This repo is **one missing piece**, not a full unlock kit. It gets you past the RPMB anti-rollback
+wall; everything else is the normal amonet/kamakiri flow with the upstream tooling.
+
+**In here:**
+- This write-up (diagnosis + the SRAM key-recovery method).
+- `scripts/` — on-device kamakiri modules: `diag-sram.py` (read-only SRAM probe), `patch-getwc.py`
+  (capture a get-wc frame), `patch-wcap.py` (dry-run + verify), `patch-realwrite.py` (the real RPMB
+  zero-write) — plus `verify-key.py` (offline verifier, runs standalone).
+- `scripts/builders/` — redacted builders that patch a stock `pl.bin` into the payloads above.
+- `LICENSE` (GPL-3.0).
+
+**NOT in here (you supply these):**
+- **The base amonet/kamakiri tooling and `pl.bin`** — download separately; these scripts drop into
+  that tree.
+- **The built `pl.*.bin` payloads** — you build them (builders + your own verified key); never
+  shipped, since they'd embed a per-device key.
+- **Any real key/CID/MAC** — the scripts carry placeholder (`00…`) values only.
+- **The rest of the unlock** — flashing `tz`/`lk`/`microloader`, TWRP, Magisk/root, de-bloat, Wi-Fi,
+  etc. Those are the standard amonet steps and are **out of scope**; this repo stops at the
+  authenticated **RPMB zero-write** (the step that was failing).
+
 ## TL;DR
 
 On some mantis units the standard unlock runs fine right up to the **RPMB anti-rollback
@@ -140,6 +163,10 @@ def read_mem(dev, addr, n):
 
 ## Finishing the unlock
 
+*This repo's scripts cover steps 1–3 (up to and including the RPMB zero-write — the step that was
+failing). **Step 4 is the normal amonet flow and is not part of this repo** — use the upstream
+amonet/kamakiri tooling for it.*
+
 1. **Inject the real 32-byte key** into `pl.bin`'s HMAC key buffer (`0x40004a0c` on the k4y0z/xyz
    amonet payload). The payload has no runtime mem-write, so you inject by **patching the payload
    binary** (an init-time stub that `memcpy`s the embedded key), not by writing it live.
@@ -150,13 +177,15 @@ def read_mem(dev, addr, n):
    touching the eMMC**.
 3. **Real write (point of no return):** run the real-key `pl.bin`, authenticated zero-write of RPMB
    block0, read-back-gated. On a correct key it zeroes on the first attempt.
-4. From there it's the **standard amonet flow**: flash downgraded `tz`/`lk`/`lk-payload`/
-   `microloader`, force fastboot, flash TWRP, boot it, flash Magisk. USB-only throughout.
+4. From there it's the **standard amonet flow (not included here)**: flash downgraded
+   `tz`/`lk`/`lk-payload`/`microloader`, force fastboot, flash TWRP, boot it, flash Magisk — all
+   with the upstream tooling. USB-only throughout.
 
 ## Scripts
 
-These are kamakiri payload-build / exploit modules — drop them into your kamakiri tree (they
-import its `common.py`, `load_payload`, etc.) and run over preloader-USB (`0e8d:2000`).
+The on-device scripts are kamakiri modules — drop them into your kamakiri tree (they import its
+`common.py`, `load_payload`, etc.) and run over preloader-USB (`0e8d:2000`). `verify-key.py` is
+standalone (offline, stdlib only); the builders live in `scripts/builders/` (see below).
 
 | Script | What it does | Writes? |
 |---|---|---|
