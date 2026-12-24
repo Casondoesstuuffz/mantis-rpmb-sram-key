@@ -80,6 +80,7 @@ wall; everything else is the normal amonet/kamakiri flow with the upstream tooli
   (capture a get-wc frame), `patch-wcap.py` (dry-run + verify), `patch-realwrite.py` (the real RPMB
   zero-write) — plus `verify-key.py` (offline verifier, runs standalone).
 - `scripts/builders/` — redacted builders that patch a stock `pl.bin` into the payloads above.
+- `docs/HOW-IT-WORKS.md` — a deep technical explainer (diagrams, real code excerpts, pseudocode).
 - `LICENSE` (GPL-3.0).
 
 **NOT in here (you supply these):**
@@ -91,6 +92,10 @@ wall; everything else is the normal amonet/kamakiri flow with the upstream tooli
 - **The rest of the unlock** — flashing `tz`/`lk`/`microloader`, TWRP, Magisk/root, de-bloat, Wi-Fi,
   etc. Those are the standard amonet steps and are **out of scope**; this repo stops at the
   authenticated **RPMB zero-write** (the step that was failing).
+
+**Want the mechanism in depth?** See **[`docs/HOW-IT-WORKS.md`](docs/HOW-IT-WORKS.md)** — the RPMB
+trust model, the frame layout, the memory map, and the capture/verify/inject/write flow, with
+rendered diagrams, real code excerpts, and clearly-marked pseudocode.
 
 ## TL;DR
 
