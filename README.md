@@ -20,6 +20,37 @@ downgrade silently fails — the "rpmb downgrade fails for unknown reason" wall.
 >   CID-derived one). If nothing verifiable is resident, stop — this path won't help you, and you
 >   risk nothing by checking.
 
+## In plain English (start here)
+
+New to this kind of thing? Here's the whole idea without the jargon (unfamiliar words are in the
+[Glossary](#glossary) at the end).
+
+- **The device** is an Amazon Fire TV Stick (the "mantis" model). "Unlocking" it means freeing it
+  from Amazon's locked software so you can run your own.
+- **The wall:** the standard unlock tool has to clear a small anti-rollback "odometer" kept in a
+  tamper-protected corner of the stick's storage chip (called **RPMB**). Changing it needs a secret
+  password (a **key**). The tool assumes it can *calculate* that password from public info — and on
+  most sticks it can. On some sticks it can't: the password is a random factory secret, so the
+  change is silently refused and the unlock just stops, with no error saying why.
+- **The lucky break:** while the stick boots, its own start-up code copies that real password into
+  working memory (**SRAM**) and never erases it. The unlock tool loads into a *different* part of
+  memory, so the password is still sitting there, untouched. **So you just read it back over the USB
+  cable.**
+- **Proving it's right — safely:** before changing anything, you capture one ordinary "status" reply
+  from the chip (a read — no writes) and check the password against it with standard math (**HMAC**).
+  If the math matches, the password is definitely correct — and you wrote nothing to the device to
+  find that out.
+- **Then** you hand that password to the standard tool, and the unlock goes through on the first try.
+
+**Be honest with yourself about difficulty.** This is **not** a one-click tool, and not a true
+beginner project. You should be comfortable running commands in a **Linux terminal** and willing to
+go slowly and read each step. The good news: an **AI coding agent helps enormously** (see [Using an
+AI coding agent](#using-an-ai-coding-agent)), and the one risky step is gated behind a safe offline
+check, so you never write to the device until you've *proven* the password is right. Budget an
+afternoon or two, accept there's a **small chance of bricking the stick**, and **always start with
+the read-only `diag-sram.py` check** — if your stick's password isn't sitting in memory, you stop
+there having risked nothing.
+
 ## What's in this repo (and what isn't)
 
 This repo is **one missing piece**, not a full unlock kit. It gets you past the RPMB anti-rollback
@@ -268,6 +299,28 @@ Starter prompt (edit to fit your setup):
 > capture of the write frame first, then walk me through the real authenticated RPMB zero-write.
 > My firmware version is `<FILL IN>` and my kamakiri tree is at `<FILL IN>`. Do not run any write
 > until the offline HMAC check passes, and explain each command before you run it.
+
+## Glossary
+
+- **eMMC** — the stick's built-in flash storage chip.
+- **RPMB** — *Replay Protected Memory Block*, a small tamper-resistant area of the eMMC holding the
+  anti-rollback counter. Writing to it requires the secret key.
+- **anti-rollback** — a check that refuses to boot older (vulnerable) firmware; the unlock must
+  clear it.
+- **key** — the 32-byte secret password that authenticates writes to RPMB. One per device.
+- **HMAC / MAC** — a keyed checksum. Each RPMB message carries one (the MAC); recomputing it with
+  the right key reproduces it exactly — that's how you prove the key offline.
+- **SRAM** — fast on-chip working memory. The stock boot code leaves the real key sitting here.
+- **preloader** — the stick's earliest boot code (runs before Android); shows up over USB as
+  `0e8d:2000`.
+- **CID** — the eMMC's public card ID. On most devices the key is derived from it; on this one it
+  isn't.
+- **get-wc / get-write-counter** — a read-only RPMB request whose reply carries a device-signed MAC
+  you can check your candidate key against.
+- **pl.bin** — the kamakiri payload binary that runs on the stick over USB.
+- **amonet / kamakiri** — the existing MediaTek unlock toolkit this builds on.
+- **TWRP / Magisk** — custom recovery / root manager, used in the later (out-of-scope) steps.
+- **efuse** — a one-time hardware fuse; once blown it permanently blocks some downgrade paths.
 
 ## Credits
 
