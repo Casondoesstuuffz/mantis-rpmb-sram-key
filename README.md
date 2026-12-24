@@ -129,7 +129,8 @@ remote** — the whole thing runs over USB from a host, so you never pair or tap
 
 **Downloads**
 - **[amonet / kamakiri](https://github.com/xyzz/amonet) for mantis** — the base unlock tooling and
-  its `pl.bin` (from the XDA mantis unlock thread / upstream; see also
+  its `pl.bin` (from the [XDA mantis unlock thread](https://xdaforums.com/t/unlock-root-twrp-unbrick-fire-tv-stick-4k-mantis.3978459/)
+  / upstream; see also
   [chaosmaster's fork](https://github.com/chaosmaster/amonet) and
   [R0rt1z2's work](https://github.com/R0rt1z2)). This repo's scripts drop into that tree.
 - A disassembler/decompiler to re-derive offsets for your `pl.bin`:
@@ -368,8 +369,9 @@ Starter prompt (edit to fit your setup):
 
 Built on **[amonet / kamakiri](https://github.com/xyzz/amonet)** (xyz\`,
 [chaosmaster](https://github.com/chaosmaster/amonet)) and the broader mantis unlock community,
-including **[R0rt1z2's](https://github.com/R0rt1z2) amonet-koboreru** and the XDA mantis unlock
-thread. This repo only adds the **SRAM key-recovery step** for the "RPMB downgrade fails" case.
+including **[R0rt1z2's](https://github.com/R0rt1z2) amonet-koboreru** and the
+[XDA mantis unlock thread](https://xdaforums.com/t/unlock-root-twrp-unbrick-fire-tv-stick-4k-mantis.3978459/).
+This repo only adds the **SRAM key-recovery step** for the "RPMB downgrade fails" case.
 Licensed **[GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.en.html)** to match upstream
 amonet/kamakiri (see [`LICENSE`](LICENSE)); see upstream for the base tooling.
 
