@@ -8,6 +8,18 @@ downgrade silently fails — the "rpmb downgrade fails for unknown reason" wall.
 > payload-build modules (they import amonet/kamakiri's `common.py` etc.) — see Credits.
 > **The embedded RPMB key is per-device; the copies here are placeholders. Recover your own.**
 
+> ⚠️ **Read this before trying it on your own unit.**
+> - **Tested on exactly one mantis** (Fire OS 6.2.8.1). I have no data on how it behaves on any
+>   other unit or firmware — addresses and key handling may differ.
+> - **Non-zero chance of bricking.** This performs an authenticated RPMB write and (afterward) a
+>   bootloader downgrade/flash. It can brick your stick. You do this entirely at your own risk.
+> - **Budget an afternoon or two.** It's careful, iterative work — find your addresses, capture a
+>   `get-wc` frame, verify the key offline, *then* write — not a one-click tool.
+> - **Start read-only:** run **`scripts/diag-sram.py`** first. It only *reads* SRAM and tells you
+>   whether your unit's RPMB key is even resident there (and whether it looks like a real key vs a
+>   CID-derived one). If nothing verifiable is resident, stop — this path won't help you, and you
+>   risk nothing by checking.
+
 ## TL;DR
 
 On some mantis units the standard unlock runs fine right up to the **RPMB anti-rollback
