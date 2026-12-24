@@ -7,6 +7,8 @@ from logger import log
 from load_payload import load_payload, load_pl_payload
 from functions import *
 
+# --- UNIT/FIRMWARE-SPECIFIC: these addresses are for ONE unit (Fire OS 6.2.8.1). Re-derive for
+#     YOUR device (a decompiler such as Ghidra or REA helps). See the repo README. ---
 CID_ADDR   = 0x00102cf4   # mmc_card_struct(0x00102cd0) + 0x24
 CARD_ADDR  = 0x00102cd0
 PLKEY_ADDR = 0x0010a840   # preloader RPMB key buffer (CID_ws||CID_ws if derived)

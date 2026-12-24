@@ -15,6 +15,8 @@ from load_payload import load_payload, load_pl_payload
 from functions import *
 
 ZEROS   = b"\x00" * 0x100
+# --- UNIT/PAYLOAD-SPECIFIC: these addresses/hooks are for ONE unit + these pl.bin builds.
+#     Re-derive for YOUR device/payloads (decompiler like Ghidra or REA). See the repo README. ---
 KEYBUF  = 0x40004a0c
 HOOK_GW = 0x40002d84   # must be pristine (0446 = mov r4,r0) in v5 - i.e. NO capture hook
 REALKEY = bytes.fromhex("00"*32)  # <-- PLACEHOLDER: put YOUR SRAM-recovered key here

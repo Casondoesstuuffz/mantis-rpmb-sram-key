@@ -16,6 +16,8 @@ from load_payload import load_payload, load_pl_payload
 from functions import *
 
 ZEROS   = b"\x00" * 0x100
+# --- UNIT/PAYLOAD-SPECIFIC: these addresses/hooks are for ONE unit + these pl.bin builds.
+#     Re-derive for YOUR device/payloads (decompiler like Ghidra or REA). See the repo README. ---
 CAP     = 0x40004b00
 CAPLEN  = 0x208
 HOOK    = 0x40002fba

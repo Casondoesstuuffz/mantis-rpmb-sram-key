@@ -122,9 +122,17 @@ import its `common.py`, `load_payload`, etc.) and run over preloader-USB (`0e8d:
 > placeholder. Put **your** SRAM-recovered key there after verifying it with the offline HMAC
 > check. Never commit a real key.
 
+**Payloads are not bundled.** The scripts `load` kamakiri `pl.bin` variants — `pl.getwc.bin`
+(get-wc capture hook), `pl.realkey.wcap.bin` (real key + write-frame capture hook) and
+`pl.realkey.bin` (plain real key) — which you build yourself in your kamakiri tree. The hook
+virtual addresses and opcode magics in the scripts (`0x4000xxxx`, `00f00cba`, `00f0f1b8`) are
+specific to those builds; re-derive them if yours differ.
+
 ## Caveats / safety
 
-- **SRAM addresses and the key are per-unit / per-firmware.** Don't hardcode someone else's values.
+- **SRAM addresses and the key are per-unit / per-firmware.** Don't hardcode someone else's values
+  — finding yours usually means disassembling your preloader / `pl.bin` in a decompiler such as
+  **Ghidra** (or a tool like **REA**).
 - Zeroing RPMB block0 is **reversible with the key** (rewrite the original `AMZN` header), but the
   write counter increments.
 - This only helps units where **kamakiri can still run**. It does **not** defeat the 6.2.8.0+
@@ -135,7 +143,8 @@ import its `common.py`, `load_payload`, etc.) and run over preloader-USB (`0e8d:
 ## Using an AI coding agent
 
 Honestly, an AI agent like **Claude Code** or **Codex** will be your best friend for this project.
-It's great for the fiddly parts — finding your unit's SRAM addresses, wiring up the `get-wc`
+It's great for the fiddly parts — finding your unit's SRAM addresses (likely via a decompiler like
+Ghidra or REA), wiring up the `get-wc`
 capture, computing the offline HMAC verification, iterating on payload hooks. Let it do the
 grunt-work, but **you stay in the loop**: never let it issue an authenticated or otherwise
 irreversible write until the offline HMAC check has passed, and read each step before it runs.
